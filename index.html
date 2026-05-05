@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>測量計算工具</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f4f2ee; --surface: #ffffff; --surface2: #f0ede8; --border: #ddd9d0;
+      --text: #1a1a18; --text2: #6b6860; --text3: #9e9b94;
+      --accent: #2d5a3d;
+      --sans: 'Noto Sans TC', sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --radius: 10px; --radius-lg: 16px;
+    }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    header {
+      background: var(--accent); color: #fff;
+      padding: 36px 20px 30px;
+      text-align: center;
+    }
+    header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.04em; }
+    header p { font-size: 13px; opacity: 0.75; margin-top: 6px; }
+
+    main { padding: 24px 16px; max-width: 480px; margin: 0 auto; }
+
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 14px;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      transition: transform 0.15s;
+    }
+    .tool-card:active { transform: scale(0.98); }
+
+    .tool-card-inner { display: flex; align-items: center; gap: 16px; }
+
+    .tool-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+    }
+    .icon-green { background: #e8f0eb; }
+    .icon-amber { background: #fef3e2; }
+
+    .tool-info { flex: 1; }
+    .tool-name { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+    .tool-desc { font-size: 12px; color: var(--text2); line-height: 1.65; }
+
+    .tool-arrow { font-size: 20px; color: var(--text3); flex-shrink: 0; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag {
+      font-size: 11px; font-family: var(--mono);
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--surface2); color: var(--text2);
+    }
+
+    footer { text-align: center; padding: 32px 16px; font-size: 11px; color: var(--text3); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:11px; opacity:0.65; letter-spacing:0.05em; margin-bottom:8px;">卉達工程顧問有限公司</div>
+  <h1>測量計算工具</h1>
+  <p>全站儀 · RTK 現場計算</p>
+</header>
+
+<main>
+
+  <a class="tool-card" href="coordinate.html">
+    <div class="tool-card-inner">
+      <div class="tool-icon icon-green">📐</div>
+      <div class="tool-info">
+        <div class="tool-name">座標計算器</div>
+        <div class="tool-desc">輸入兩點座標，計算兩點距離（誤差）與中心座標（2點取中）</div>
+        <div class="tag-row">
+          <span class="tag">兩點距離</span>
+          <span class="tag">中心座標</span>
+          <span class="tag">ΔX ΔY ΔZ</span>
+        </div>
+      </div>
+      <div class="tool-arrow">›</div>
+    </div>
+  </a>
+
+  <a class="tool-card" href="resection.html">
+    <div class="tool-card-inner">
+      <div class="tool-icon icon-amber">🎯</div>
+      <div class="tool-info">
+        <div class="tool-name">後方交會計算器</div>
+        <div class="tool-desc">輸入兩控制點座標與全站儀觀測距離，求設站點座標（距離交會法）</div>
+        <div class="tag-row">
+          <span class="tag">距離交會</span>
+          <span class="tag">設站點</span>
+          <span class="tag">兩候選解</span>
+        </div>
+      </div>
+      <div class="tool-arrow">›</div>
+    </div>
+  </a>
+
+  <a class="tool-card" href="survey.html">
+    <div class="tool-card-inner">
+      <div class="tool-icon" style="background:#e8f4fb;">🔭</div>
+      <div class="tool-info">
+        <div class="tool-name">放樣 · 座標正算</div>
+        <div class="tool-desc">放樣：求全站儀水平角與距離｜正算：已知方位角+距離求新點座標</div>
+        <div class="tag-row">
+          <span class="tag">放樣 HR</span>
+          <span class="tag">座標正算</span>
+          <span class="tag">度分秒</span>
+        </div>
+      </div>
+      <div class="tool-arrow">›</div>
+    </div>
+  </a>
+
+</main>
+
+<footer>測量計算工具 · 平面直角座標系</footer>
+
+</body>
+</html>

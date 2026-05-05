@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>座標計算器</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f2ee;
+      --surface: #ffffff;
+      --surface2: #f0ede8;
+      --border: #ddd9d0;
+      --text: #1a1a18;
+      --text2: #6b6860;
+      --text3: #9e9b94;
+      --accent: #2d5a3d;
+      --accent-light: #e8f0eb;
+      --accent-text: #1e3d29;
+      --purple: #4a3f6b;
+      --purple-light: #eeebf5;
+      --purple-text: #2e2545;
+      --teal: #1a6b5a;
+      --teal-light: #e5f2ef;
+      --teal-text: #0f3d33;
+      --danger: #c0392b;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Noto Sans TC', sans-serif;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 12px 20px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 13px; color: rgba(255,255,255,0.8);
+      text-decoration: none; margin-bottom: 6px;
+      padding: 2px 0;
+    }
+    .back-btn:active { opacity: 0.6; }
+    header h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.03em; }
+    header p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+
+    main { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .dot-a { background: var(--purple-light); color: var(--purple-text); }
+    .dot-b { background: var(--teal-light); color: var(--teal-text); }
+
+    .card-title { font-size: 14px; font-weight: 500; color: var(--text); }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--text3);
+      margin-bottom: 4px;
+      font-family: var(--mono);
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--accent); background: #fff; }
+
+    .btn-calc {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--sans);
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-calc:active { opacity: 0.85; transform: scale(0.99); }
+
+    .btn-reset {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      color: var(--text2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-family: var(--sans);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-reset:active { background: var(--surface2); }
+
+    /* Results */
+    #results { display: none; animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* Table */
+    .tbl-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      table-layout: fixed;
+    }
+    thead th {
+      background: var(--surface2);
+      color: var(--text2);
+      font-weight: 500;
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+    tbody td {
+      padding: 9px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .td-label {
+      text-align: left !important;
+      font-family: var(--sans) !important;
+      font-size: 11px !important;
+      color: var(--text2) !important;
+      padding-left: 10px !important;
+    }
+
+    .row-center td { background: var(--purple-light); }
+    .row-center .td-label { color: var(--purple-text) !important; font-weight: 700; }
+    .row-center td { color: var(--purple-text) !important; font-weight: 500; }
+
+    /* Dist card */
+    .dist-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .dist-left { }
+    .dist-left .dist-name { font-size: 13px; color: var(--text2); margin-bottom: 2px; }
+    .dist-left .dist-formula { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+    .dist-num {
+      font-size: 24px;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+
+    /* Delta */
+    .delta-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .delta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .delta-row:last-child { border-bottom: none; }
+    .delta-key { font-size: 13px; color: var(--text2); font-family: var(--mono); }
+    .delta-val { font-size: 14px; font-weight: 500; font-family: var(--mono); color: var(--text); }
+
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 11px;
+      color: var(--text3);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" href="index.html">← 回首頁</a>
+  <div style="font-size:10px; opacity:0.65; letter-spacing:0.05em; margin-bottom:4px;">卉達工程顧問有限公司</div>
+  <h1>平面座標計算器</h1>
+  <p>兩點距離 · 中心座標</p>
+</header>
+
+<main>
+
+  <!-- 點A -->
+  <div class="card">
+    <div class="card-header">
+      <div class="dot dot-a">A</div>
+      <span class="card-title">第一點座標</span>
+    </div>
+    <div class="input-grid">
+      <div class="field"><label>X₁</label><input type="number" id="x1" placeholder="0.000" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Y₁</label><input type="number" id="y1" placeholder="0.000" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Z₁（選填）</label><input type="number" id="z1" placeholder="0.000" step="any" inputmode="decimal" /></div>
+    </div>
+  </div>
+
+  <!-- 點B -->
+  <div class="card">
+    <div class="card-header">
+      <div class="dot dot-b">B</div>
+      <span class="card-title">第二點座標</span>
+    </div>
+    <div class="input-grid">
+      <div class="field"><label>X₂</label><input type="number" id="x2" placeholder="0.000" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Y₂</label><input type="number" id="y2" placeholder="0.000" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Z₂（選填）</label><input type="number" id="z2" placeholder="0.000" step="any" inputmode="decimal" /></div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">計　算</button>
+  <button class="btn-reset" onclick="resetAll()">清除重填</button>
+
+  <!-- Results -->
+  <div id="results">
+    <br/>
+    <p class="result-label">計算結果</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30%;text-align:left;padding-left:10px;">—</th>
+            <th>座標 X</th>
+            <th>座標 Y</th>
+            <th>座標 Z</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="td-label">—</td>
+            <td id="t-x1">—</td><td id="t-y1">—</td><td id="t-z1">—</td>
+          </tr>
+          <tr>
+            <td class="td-label">—</td>
+            <td id="t-x2">—</td><td id="t-y2">—</td><td id="t-z2">—</td>
+          </tr>
+          <tr class="row-center">
+            <td class="td-label">2點取中心</td>
+            <td id="t-cx">—</td><td id="t-cy">—</td><td id="t-cz">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="dist-card">
+      <div class="dist-left">
+        <div class="dist-name">兩點距離（誤差）</div>
+        <div class="dist-formula">√( ΔX² + ΔY² + ΔZ² )</div>
+      </div>
+      <div class="dist-num" id="dist-val">—</div>
+    </div>
+
+    <div class="delta-card">
+      <div class="result-label" style="margin-bottom:10px;">差值明細</div>
+      <div class="delta-row"><span class="delta-key">ΔX = X₂ − X₁</span><span class="delta-val" id="dx-val">—</span></div>
+      <div class="delta-row"><span class="delta-key">ΔY = Y₂ − Y₁</span><span class="delta-val" id="dy-val">—</span></div>
+      <div class="delta-row" id="dz-row"><span class="delta-key">ΔZ = Z₂ − Z₁</span><span class="delta-val" id="dz-val">—</span></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>座標計算器 · 平面直角座標系</footer>
+
+<script>
+  function fmt(v, d) { return v.toFixed(d !== undefined ? d : 3); }
+
+  function calculate() {
+    var x1 = parseFloat(document.getElementById('x1').value);
+    var y1 = parseFloat(document.getElementById('y1').value);
+    var x2 = parseFloat(document.getElementById('x2').value);
+    var y2 = parseFloat(document.getElementById('y2').value);
+    var z1r = document.getElementById('z1').value;
+    var z2r = document.getElementById('z2').value;
+
+    if (isNaN(x1)||isNaN(y1)||isNaN(x2)||isNaN(y2)) {
+      alert('請輸入 X 和 Y 座標');
+      return;
+    }
+
+    var dx = x2-x1, dy = y2-y1;
+    var cx = (x1+x2)/2, cy = (y1+y2)/2;
+    var hasZ = z1r !== '' && z2r !== '';
+    var z1 = hasZ ? parseFloat(z1r) : NaN;
+    var z2 = hasZ ? parseFloat(z2r) : NaN;
+    var dz = hasZ ? z2-z1 : 0;
+    var cz = hasZ ? (z1+z2)/2 : NaN;
+    var dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+
+    document.getElementById('t-x1').textContent = fmt(x1,3);
+    document.getElementById('t-y1').textContent = fmt(y1,3);
+    document.getElementById('t-z1').textContent = hasZ ? fmt(z1,3) : '—';
+    document.getElementById('t-x2').textContent = fmt(x2,3);
+    document.getElementById('t-y2').textContent = fmt(y2,3);
+    document.getElementById('t-z2').textContent = hasZ ? fmt(z2,3) : '—';
+    document.getElementById('t-cx').textContent = fmt(cx,3);
+    document.getElementById('t-cy').textContent = fmt(cy,3);
+    document.getElementById('t-cz').textContent = hasZ ? fmt(cz,3) : '—';
+    document.getElementById('dist-val').textContent = fmt(dist,4);
+    document.getElementById('dx-val').textContent = fmt(dx,3);
+    document.getElementById('dy-val').textContent = fmt(dy,3);
+    document.getElementById('dz-val').textContent = hasZ ? fmt(dz,3) : '—';
+    document.getElementById('dz-row').style.display = hasZ ? '' : 'none';
+
+    var r = document.getElementById('results');
+    r.style.display = 'block';
+    r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetAll() {
+    ['x1','y1','z1','x2','y2','z2'].forEach(function(id){ document.getElementById(id).value = ''; });
+    document.getElementById('results').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>

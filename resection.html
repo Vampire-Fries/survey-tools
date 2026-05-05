@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>後方交會計算器</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f4f2ee; --surface: #ffffff; --surface2: #f0ede8; --border: #ddd9d0;
+      --text: #1a1a18; --text2: #6b6860; --text3: #9e9b94;
+      --accent: #2d5a3d;
+      --purple-light: #eeebf5; --purple-text: #2e2545;
+      --teal-light: #e5f2ef; --teal-text: #0f3d33;
+      --amber-light: #fef3e2; --amber-text: #7a4a0a; --amber-border: #f0c878;
+      --blue-light: #e8f0fb; --blue-text: #1a3a6b; --blue-border: #90b0e8;
+      --mono: 'JetBrains Mono', monospace; --sans: 'Noto Sans TC', sans-serif;
+      --radius: 10px; --radius-lg: 16px;
+    }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+    header { background: var(--accent); color: #fff; padding: 12px 20px 14px; position: sticky; top: 0; z-index: 10; }
+    .back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: rgba(255,255,255,0.8); text-decoration: none; margin-bottom: 6px; padding: 2px 0; }
+    .back-btn:active { opacity: 0.6; }
+    header h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.03em; }
+    header p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+    main { padding: 16px; max-width: 480px; margin: 0 auto; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; }
+    .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    .dot-a { background: var(--purple-light); color: var(--purple-text); }
+    .dot-b { background: var(--teal-light); color: var(--teal-text); }
+    .dot-d { background: var(--surface2); color: var(--text2); }
+    .card-title { font-size: 14px; font-weight: 500; }
+    .input-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field label { display: block; font-size: 11px; color: var(--text3); margin-bottom: 4px; font-family: var(--mono); }
+    input[type="number"] {
+      width: 100%; padding: 9px 10px; font-size: 14px; font-family: var(--mono);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface2); color: var(--text); outline: none;
+      transition: border-color 0.15s; -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--accent); background: #fff; }
+    .hint { font-size: 11px; color: var(--text3); margin-top: 8px; line-height: 1.6; padding: 8px 10px; background: var(--surface2); border-radius: var(--radius); }
+
+    .btn-calc {
+      width: 100%; padding: 14px; background: var(--accent); color: #fff; border: none;
+      border-radius: var(--radius); font-size: 15px; font-weight: 700; font-family: var(--sans);
+      letter-spacing: 0.05em; cursor: pointer; margin-bottom: 8px; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-calc:active { opacity: 0.85; transform: scale(0.99); }
+    .btn-reset {
+      width: 100%; padding: 11px; background: transparent; color: var(--text2);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      font-size: 14px; font-family: var(--sans); cursor: pointer;
+    }
+    .btn-reset:active { background: var(--surface2); }
+
+    #results { display: none; animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .section-label { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin: 16px 0 8px; }
+
+    .answer-card { border-radius: var(--radius-lg); padding: 16px; margin-bottom: 10px; border: 1.5px solid; }
+    .answer-card.p1 { background: var(--amber-light); border-color: var(--amber-border); }
+    .answer-card.p2 { background: var(--blue-light); border-color: var(--blue-border); }
+    .answer-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+    .answer-card.p1 .answer-title { color: var(--amber-text); }
+    .answer-card.p2 .answer-title { color: var(--blue-text); }
+    .coords-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .coord-box { background: rgba(255,255,255,0.8); border-radius: var(--radius); padding: 10px 12px; }
+    .coord-box .lbl { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 3px; }
+    .coord-box .val { font-size: 17px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+
+    .detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 12px; }
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-key { font-size: 13px; color: var(--text2); }
+    .detail-val { font-size: 13px; font-weight: 500; font-family: var(--mono); color: var(--text); }
+
+    .error-card { background: #fdeaea; border: 1px solid #e8a0a0; border-radius: var(--radius-lg); padding: 14px 16px; color: #7a1a1a; font-size: 13px; line-height: 1.7; margin-bottom: 12px; }
+
+    footer { text-align: center; padding: 24px 16px; font-size: 11px; color: var(--text3); }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" href="index.html">← 回首頁</a>
+  <div style="font-size:10px; opacity:0.65; letter-spacing:0.05em; margin-bottom:4px;">卉達工程顧問有限公司</div>
+  <h1>後方交會計算器</h1>
+  <p>距離交會法 · 求設站點座標</p>
+</header>
+
+<main>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="dot dot-a">A</div>
+      <span class="card-title">控制點 A 座標</span>
+    </div>
+    <div class="input-grid2">
+      <div class="field"><label>X_A（東坐標）</label><input type="number" id="xa" placeholder="303279.812" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Y_A（北坐標）</label><input type="number" id="ya" placeholder="2771229.515" step="any" inputmode="decimal" /></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="dot dot-b">B</div>
+      <span class="card-title">控制點 B 座標</span>
+    </div>
+    <div class="input-grid2">
+      <div class="field"><label>X_B（東坐標）</label><input type="number" id="xb" placeholder="303380.100" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Y_B（北坐標）</label><input type="number" id="yb" placeholder="2771330.000" step="any" inputmode="decimal" /></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="dot dot-d">D</div>
+      <span class="card-title">全站儀觀測距離</span>
+    </div>
+    <div class="input-grid2">
+      <div class="field"><label>Da（設站點 → A）</label><input type="number" id="da" placeholder="125.340" step="any" inputmode="decimal" /></div>
+      <div class="field"><label>Db（設站點 → B）</label><input type="number" id="db" placeholder="98.760" step="any" inputmode="decimal" /></div>
+    </div>
+    <p class="hint">兩圓交會有兩個解，結果會列出兩個候選座標，請依現場位置判斷正確答案。</p>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">計　算</button>
+  <button class="btn-reset" onclick="resetAll()">清除重填</button>
+
+  <div id="results">
+    <div id="error-card" class="error-card" style="display:none;"></div>
+
+    <p class="section-label">候選設站點座標</p>
+
+    <div class="answer-card p1">
+      <div class="answer-title">候選點 1</div>
+      <div class="coords-grid">
+        <div class="coord-box"><div class="lbl">X（東坐標）</div><div class="val" id="p1x">—</div></div>
+        <div class="coord-box"><div class="lbl">Y（北坐標）</div><div class="val" id="p1y">—</div></div>
+      </div>
+    </div>
+
+    <div class="answer-card p2">
+      <div class="answer-title">候選點 2</div>
+      <div class="coords-grid">
+        <div class="coord-box"><div class="lbl">X（東坐標）</div><div class="val" id="p2x">—</div></div>
+        <div class="coord-box"><div class="lbl">Y（北坐標）</div><div class="val" id="p2y">—</div></div>
+      </div>
+    </div>
+
+    <p class="section-label">計算明細</p>
+    <div class="detail-card">
+      <div class="detail-row"><span class="detail-key">兩控制點距離 AB</span><span class="detail-val" id="d-ab">—</span></div>
+      <div class="detail-row"><span class="detail-key">Da 輸入值</span><span class="detail-val" id="d-da">—</span></div>
+      <div class="detail-row"><span class="detail-key">Db 輸入值</span><span class="detail-val" id="d-db">—</span></div>
+      <div class="detail-row"><span class="detail-key">候選點1 驗算 Db</span><span class="detail-val" id="chk1">—</span></div>
+      <div class="detail-row"><span class="detail-key">候選點2 驗算 Db</span><span class="detail-val" id="chk2">—</span></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>後方交會計算器 · 距離交會法</footer>
+
+<script>
+  function fmt(v, d) { return isNaN(v) ? '—' : v.toFixed(d !== undefined ? d : 3); }
+
+  function calculate() {
+    var xa = parseFloat(document.getElementById('xa').value);
+    var ya = parseFloat(document.getElementById('ya').value);
+    var xb = parseFloat(document.getElementById('xb').value);
+    var yb = parseFloat(document.getElementById('yb').value);
+    var da = parseFloat(document.getElementById('da').value);
+    var db = parseFloat(document.getElementById('db').value);
+
+    if ([xa, ya, xb, yb, da, db].some(isNaN)) {
+      alert('請填入所有欄位');
+      return;
+    }
+
+    var r = document.getElementById('results');
+    var errCard = document.getElementById('error-card');
+    r.style.display = 'block';
+    errCard.style.display = 'none';
+
+    var dex = xb - xa, dey = yb - ya;
+    var dab = Math.sqrt(dex * dex + dey * dey);
+
+    document.getElementById('d-ab').textContent = fmt(dab, 3) + ' m';
+    document.getElementById('d-da').textContent = fmt(da, 3) + ' m';
+    document.getElementById('d-db').textContent = fmt(db, 3) + ' m';
+
+    // 三角不等式檢查
+    if (da + db < dab - 0.001) {
+      errCard.textContent = '⚠ 距離不合理：Da + Db = ' + fmt(da+db,3) + ' m，小於 AB = ' + fmt(dab,3) + ' m，兩圓不相交，請確認距離數值。';
+      errCard.style.display = 'block';
+      ['p1x','p1y','p2x','p2y','chk1','chk2'].forEach(function(id){ document.getElementById(id).textContent = '—'; });
+      r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (Math.abs(da - db) > dab + 0.001) {
+      errCard.textContent = '⚠ 距離不合理：|Da - Db| > AB，兩圓不相交，請確認距離數值。';
+      errCard.style.display = 'block';
+      ['p1x','p1y','p2x','p2y','chk1','chk2'].forEach(function(id){ document.getElementById(id).textContent = '—'; });
+      r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    // 以 A 為圓心半徑 da，B 為圓心半徑 db，求交點
+    // 沿 AB 方向的距離 h = (da² - db² + dab²) / (2 * dab)
+    var h = (da * da - db * db + dab * dab) / (2 * dab);
+
+    // 垂直距離
+    var hSq = da * da - h * h;
+    if (hSq < 0) hSq = 0;
+    var perp = Math.sqrt(hSq);
+
+    // AB 單位向量
+    var ux = dex / dab, uy = dey / dab;
+    // 垂直向量（左右各一）
+    var vx = -uy, vy = ux;
+
+    // 沿 AB 方向的中間點
+    var mx = xa + h * ux;
+    var my = ya + h * uy;
+
+    // 兩個交點
+    var p1x = mx + perp * vx;
+    var p1y = my + perp * vy;
+    var p2x = mx - perp * vx;
+    var p2y = my - perp * vy;
+
+    document.getElementById('p1x').textContent = fmt(p1x, 3);
+    document.getElementById('p1y').textContent = fmt(p1y, 3);
+    document.getElementById('p2x').textContent = fmt(p2x, 3);
+    document.getElementById('p2y').textContent = fmt(p2y, 3);
+
+    // 驗算：兩候選點到 B 的距離
+    var chk1 = Math.sqrt((p1x-xb)*(p1x-xb) + (p1y-yb)*(p1y-yb));
+    var chk2 = Math.sqrt((p2x-xb)*(p2x-xb) + (p2y-yb)*(p2y-yb));
+    document.getElementById('chk1').textContent = fmt(chk1, 3) + ' m（應為 ' + fmt(db, 3) + '）';
+    document.getElementById('chk2').textContent = fmt(chk2, 3) + ' m（應為 ' + fmt(db, 3) + '）';
+
+    r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetAll() {
+    ['xa','ya','xb','yb','da','db'].forEach(function(id){ document.getElementById(id).value = ''; });
+    document.getElementById('results').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>放樣 · 座標正算</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f4f2ee; --surface: #fff; --surface2: #f0ede8; --border: #ddd9d0;
+      --text: #1a1a18; --text2: #6b6860; --text3: #9e9b94;
+      --accent: #2d5a3d;
+      --purple-light: #eeebf5; --purple-text: #2e2545;
+      --teal-light: #e5f2ef; --teal-text: #0f3d33;
+      --blue-light: #e8f0fb; --blue-text: #1a3a6b; --blue-border: #90b0e8;
+      --amber-light: #fef3e2; --amber-text: #7a4a0a; --amber-border: #f0c878;
+      --mono: 'JetBrains Mono', monospace; --sans: 'Noto Sans TC', sans-serif;
+      --radius: 10px; --radius-lg: 16px;
+    }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    header { background: var(--accent); color: #fff; padding: 12px 20px 14px; position: sticky; top: 0; z-index: 10; }
+    .back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: rgba(255,255,255,0.8); text-decoration: none; margin-bottom: 6px; }
+    .back-btn:active { opacity: 0.6; }
+    header h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.03em; }
+    header p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+
+    /* Tab switcher */
+    .tabs { display: flex; gap: 0; margin: 16px 16px 0; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); }
+    .tab-btn {
+      flex: 1; padding: 11px 6px; font-size: 13px; font-weight: 500; font-family: var(--sans);
+      border: none; background: var(--surface); color: var(--text2); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:first-child { border-right: 1px solid var(--border); }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    main { padding: 14px 16px 24px; max-width: 480px; margin: 0 auto; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; }
+    .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    .dot-s { background: var(--purple-light); color: var(--purple-text); }
+    .dot-t { background: var(--teal-light); color: var(--teal-text); }
+    .dot-d { background: var(--surface2); color: var(--text2); }
+    .card-title { font-size: 14px; font-weight: 500; }
+
+    .input-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .input-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .field label { display: block; font-size: 11px; color: var(--text3); margin-bottom: 4px; font-family: var(--mono); }
+    input[type="number"] {
+      width: 100%; padding: 9px 10px; font-size: 14px; font-family: var(--mono);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface2); color: var(--text); outline: none;
+      transition: border-color 0.15s; -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--accent); background: #fff; }
+
+    .dms-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+    .dms-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; align-items: end; }
+    .dms-field label { display: block; font-size: 11px; color: var(--text3); margin-bottom: 4px; font-family: var(--mono); }
+
+    .hint { font-size: 11px; color: var(--text3); margin-top: 8px; line-height: 1.6; padding: 8px 10px; background: var(--surface2); border-radius: var(--radius); }
+
+    .btn-calc {
+      width: 100%; padding: 14px; background: var(--accent); color: #fff; border: none;
+      border-radius: var(--radius); font-size: 15px; font-weight: 700; font-family: var(--sans);
+      letter-spacing: 0.05em; cursor: pointer; margin-bottom: 8px; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-calc:active { opacity: 0.85; transform: scale(0.99); }
+    .btn-reset {
+      width: 100%; padding: 11px; background: transparent; color: var(--text2);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      font-size: 14px; font-family: var(--sans); cursor: pointer;
+    }
+    .btn-reset:active { background: var(--surface2); }
+
+    .results { display: none; animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .section-label { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin: 16px 0 8px; }
+
+    /* 放樣結果大卡 */
+    .stakeout-result {
+      background: var(--blue-light); border: 1.5px solid var(--blue-border);
+      border-radius: var(--radius-lg); padding: 16px; margin-bottom: 10px;
+    }
+    .stakeout-result .sr-title { font-size: 13px; font-weight: 700; color: var(--blue-text); margin-bottom: 12px; }
+    .big-val-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .big-val-box { background: rgba(255,255,255,0.85); border-radius: var(--radius); padding: 12px; }
+    .big-val-box .lbl { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 4px; }
+    .big-val-box .val { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+    .big-val-box .unit { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    /* 正算結果 */
+    .forward-result {
+      background: var(--amber-light); border: 1.5px solid var(--amber-border);
+      border-radius: var(--radius-lg); padding: 16px; margin-bottom: 10px;
+    }
+    .forward-result .fr-title { font-size: 13px; font-weight: 700; color: var(--amber-text); margin-bottom: 12px; }
+    .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .coord-box { background: rgba(255,255,255,0.85); border-radius: var(--radius); padding: 10px 12px; }
+    .coord-box .lbl { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 3px; }
+    .coord-box .val { font-size: 18px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+
+    .detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 12px; }
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-key { font-size: 13px; color: var(--text2); }
+    .detail-val { font-size: 13px; font-weight: 500; font-family: var(--mono); color: var(--text); }
+
+    footer { text-align: center; padding: 24px 16px; font-size: 11px; color: var(--text3); }
+  </style>
+</head>
+<body>
+
+<header>
+  <a class="back-btn" href="index.html">← 回首頁</a>
+  <div style="font-size:10px; opacity:0.65; letter-spacing:0.05em; margin-bottom:4px;">卉達工程顧問有限公司</div>
+  <h1>放樣 · 座標正算</h1>
+  <p>全站儀現場計算</p>
+</header>
+
+<!-- Tab -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('stakeout')">🎯 放樣</button>
+  <button class="tab-btn" onclick="switchTab('forward')">📍 座標正算</button>
+</div>
+
+<main>
+
+  <!-- ===== 放樣 Panel ===== -->
+  <div class="panel active" id="panel-stakeout">
+
+    <div class="card">
+      <div class="card-header"><div class="dot dot-s">站</div><span class="card-title">設站點座標</span></div>
+      <div class="input-grid2">
+        <div class="field"><label>X 設站（東）</label><input type="number" id="sk-sx" placeholder="303279.812" step="any" inputmode="decimal" /></div>
+        <div class="field"><label>Y 設站（北）</label><input type="number" id="sk-sy" placeholder="2771229.515" step="any" inputmode="decimal" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="dot dot-d">後</div><span class="card-title">後視方位角</span></div>
+      <p class="dms-label">後視方位角（度 ° 分 ' 秒 "）</p>
+      <div class="dms-row">
+        <div class="dms-field"><label>度 °</label><input type="number" id="sk-azd" placeholder="120" min="0" max="359" inputmode="numeric" /></div>
+        <div class="dms-field"><label>分 '</label><input type="number" id="sk-azm" placeholder="30" min="0" max="59" inputmode="numeric" /></div>
+        <div class="dms-field"><label>秒 "</label><input type="number" id="sk-azs" placeholder="45" min="0" max="59.9" step="any" inputmode="decimal" /></div>
+      </div>
+      <p class="hint">輸入已定向後的後視方位角，APP 會換算出全站儀需轉的水平角。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="dot dot-t">樣</div><span class="card-title">放樣點設計座標</span></div>
+      <div class="input-grid2">
+        <div class="field"><label>X 目標（東）</label><input type="number" id="sk-tx" placeholder="303350.000" step="any" inputmode="decimal" /></div>
+        <div class="field"><label>Y 目標（北）</label><input type="number" id="sk-ty" placeholder="2771300.000" step="any" inputmode="decimal" /></div>
+      </div>
+    </div>
+
+    <button class="btn-calc" onclick="calcStakeout()">計　算</button>
+    <button class="btn-reset" onclick="resetStakeout()">清除重填</button>
+
+    <div class="results" id="res-stakeout">
+      <p class="section-label">放樣結果</p>
+      <div class="stakeout-result">
+        <div class="sr-title">全站儀操作數值</div>
+        <div class="big-val-row">
+          <div class="big-val-box">
+            <div class="lbl">水平角（HR）</div>
+            <div class="val" id="sk-hr">—</div>
+            <div class="unit">轉到此角度照準</div>
+          </div>
+          <div class="big-val-box">
+            <div class="lbl">放樣距離</div>
+            <div class="val" id="sk-dist">—</div>
+            <div class="unit">m</div>
+          </div>
+        </div>
+      </div>
+      <p class="section-label">計算明細</p>
+      <div class="detail-card">
+        <div class="detail-row"><span class="detail-key">設站 → 目標方位角</span><span class="detail-val" id="sk-az-pt">—</span></div>
+        <div class="detail-row"><span class="detail-key">後視方位角</span><span class="detail-val" id="sk-az-bs">—</span></div>
+        <div class="detail-row"><span class="detail-key">ΔX（東）</span><span class="detail-val" id="sk-dx">—</span></div>
+        <div class="detail-row"><span class="detail-key">ΔY（北）</span><span class="detail-val" id="sk-dy">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 座標正算 Panel ===== -->
+  <div class="panel" id="panel-forward">
+
+    <div class="card">
+      <div class="card-header"><div class="dot dot-s">站</div><span class="card-title">設站點座標</span></div>
+      <div class="input-grid2">
+        <div class="field"><label>X 設站（東）</label><input type="number" id="fw-sx" placeholder="303279.812" step="any" inputmode="decimal" /></div>
+        <div class="field"><label>Y 設站（北）</label><input type="number" id="fw-sy" placeholder="2771229.515" step="any" inputmode="decimal" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="dot dot-d">角</div><span class="card-title">方位角與距離</span></div>
+      <p class="dms-label">方位角（度 ° 分 ' 秒 "）</p>
+      <div class="dms-row">
+        <div class="dms-field"><label>度 °</label><input type="number" id="fw-azd" placeholder="120" min="0" max="359" inputmode="numeric" /></div>
+        <div class="dms-field"><label>分 '</label><input type="number" id="fw-azm" placeholder="30" min="0" max="59" inputmode="numeric" /></div>
+        <div class="dms-field"><label>秒 "</label><input type="number" id="fw-azs" placeholder="45" min="0" max="59.9" step="any" inputmode="decimal" /></div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="field"><label>水平距離（m）</label><input type="number" id="fw-dist" placeholder="125.340" step="any" inputmode="decimal" /></div>
+      </div>
+    </div>
+
+    <button class="btn-calc" onclick="calcForward()">計　算</button>
+    <button class="btn-reset" onclick="resetForward()">清除重填</button>
+
+    <div class="results" id="res-forward">
+      <p class="section-label">正算結果</p>
+      <div class="forward-result">
+        <div class="fr-title">新點座標</div>
+        <div class="coord-grid">
+          <div class="coord-box"><div class="lbl">X（東坐標）</div><div class="val" id="fw-rx">—</div></div>
+          <div class="coord-box"><div class="lbl">Y（北坐標）</div><div class="val" id="fw-ry">—</div></div>
+        </div>
+      </div>
+      <p class="section-label">計算明細</p>
+      <div class="detail-card">
+        <div class="detail-row"><span class="detail-key">方位角</span><span class="detail-val" id="fw-az-show">—</span></div>
+        <div class="detail-row"><span class="detail-key">水平距離</span><span class="detail-val" id="fw-dist-show">—</span></div>
+        <div class="detail-row"><span class="detail-key">ΔX（東）</span><span class="detail-val" id="fw-dx">—</span></div>
+        <div class="detail-row"><span class="detail-key">ΔY（北）</span><span class="detail-val" id="fw-dy">—</span></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>放樣 · 座標正算 · 全站儀現場計算</footer>
+
+<script>
+  /* ---- 工具函數 ---- */
+  function fmt(v, d) { return isNaN(v) ? '—' : v.toFixed(d !== undefined ? d : 3); }
+
+  function dmsToRad(d, m, s) {
+    var deg = parseFloat(d)||0;
+    var min = parseFloat(m)||0;
+    var sec = parseFloat(s)||0;
+    return (deg + min/60 + sec/3600) * Math.PI / 180;
+  }
+
+  function radToDms(rad) {
+    // 轉為 0~360
+    var deg = rad * 180 / Math.PI;
+    deg = ((deg % 360) + 360) % 360;
+    var d = Math.floor(deg);
+    var mf = (deg - d) * 60;
+    var m = Math.floor(mf);
+    var s = ((mf - m) * 60);
+    return d + '°' + pad(m) + "'" + pad2(s) + '"';
+  }
+
+  function pad(n) { return n < 10 ? '0'+n : ''+n; }
+  function pad2(n) { return n < 10 ? '0'+n.toFixed(1) : n.toFixed(1); }
+
+  // 方位角：atan2(ΔE, ΔN)，測量用北方位角
+  function azimuth(dx, dy) {
+    var a = Math.atan2(dx, dy);
+    return ((a % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+  }
+
+  /* ---- Tab ---- */
+  function switchTab(tab) {
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+    document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('panel-'+tab).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  /* ---- 放樣 ---- */
+  function calcStakeout() {
+    var sx = parseFloat(document.getElementById('sk-sx').value);
+    var sy = parseFloat(document.getElementById('sk-sy').value);
+    var tx = parseFloat(document.getElementById('sk-tx').value);
+    var ty = parseFloat(document.getElementById('sk-ty').value);
+    var azd = document.getElementById('sk-azd').value;
+    var azm = document.getElementById('sk-azm').value;
+    var azs = document.getElementById('sk-azs').value;
+
+    if ([sx,sy,tx,ty].some(isNaN)) { alert('請輸入設站點與目標點座標'); return; }
+    if (azd === '' && azm === '' && azs === '') { alert('請輸入後視方位角'); return; }
+
+    var dx = tx - sx, dy = ty - sy;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    var azPt = azimuth(dx, dy); // 設站→目標方位角 (rad)
+    var azBs = dmsToRad(azd, azm, azs); // 後視方位角 (rad)
+
+    // 水平角 HR = 目標方位角 − 後視方位角（順時針，0~360）
+    var hr = ((azPt - azBs) * 180 / Math.PI);
+    hr = ((hr % 360) + 360) % 360;
+    // 轉為 DMS
+    var hrD = Math.floor(hr);
+    var hrMf = (hr - hrD)*60;
+    var hrM = Math.floor(hrMf);
+    var hrS = (hrMf - hrM)*60;
+    var hrStr = hrD + '°' + pad(hrM) + "'" + pad2(hrS) + '"';
+
+    document.getElementById('sk-hr').textContent = hrStr;
+    document.getElementById('sk-dist').textContent = fmt(dist, 3);
+    document.getElementById('sk-az-pt').textContent = radToDms(azPt);
+    document.getElementById('sk-az-bs').textContent = radToDms(azBs);
+    document.getElementById('sk-dx').textContent = fmt(dx, 3) + ' m';
+    document.getElementById('sk-dy').textContent = fmt(dy, 3) + ' m';
+
+    var r = document.getElementById('res-stakeout');
+    r.style.display = 'block';
+    r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetStakeout() {
+    ['sk-sx','sk-sy','sk-tx','sk-ty','sk-azd','sk-azm','sk-azs'].forEach(function(id){ document.getElementById(id).value=''; });
+    document.getElementById('res-stakeout').style.display = 'none';
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+
+  /* ---- 座標正算 ---- */
+  function calcForward() {
+    var sx = parseFloat(document.getElementById('fw-sx').value);
+    var sy = parseFloat(document.getElementById('fw-sy').value);
+    var dist = parseFloat(document.getElementById('fw-dist').value);
+    var azd = document.getElementById('fw-azd').value;
+    var azm = document.getElementById('fw-azm').value;
+    var azs = document.getElementById('fw-azs').value;
+
+    if ([sx,sy,dist].some(isNaN)) { alert('請輸入設站點座標與距離'); return; }
+    if (azd === '' && azm === '' && azs === '') { alert('請輸入方位角'); return; }
+
+    var az = dmsToRad(azd, azm, azs);
+    var dx = dist * Math.sin(az);
+    var dy = dist * Math.cos(az);
+    var rx = sx + dx;
+    var ry = sy + dy;
+
+    document.getElementById('fw-rx').textContent = fmt(rx, 3);
+    document.getElementById('fw-ry').textContent = fmt(ry, 3);
+    document.getElementById('fw-az-show').textContent = radToDms(az);
+    document.getElementById('fw-dist-show').textContent = fmt(dist, 3) + ' m';
+    document.getElementById('fw-dx').textContent = fmt(dx, 3) + ' m';
+    document.getElementById('fw-dy').textContent = fmt(dy, 3) + ' m';
+
+    var r = document.getElementById('res-forward');
+    r.style.display = 'block';
+    r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetForward() {
+    ['fw-sx','fw-sy','fw-dist','fw-azd','fw-azm','fw-azs'].forEach(function(id){ document.getElementById(id).value=''; });
+    document.getElementById('res-forward').style.display = 'none';
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+</script>
+</body>
+</html>
